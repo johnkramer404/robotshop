@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Order {{ order.order_ref }} — ikwileenrobotkopen.nl{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('account.overview') }}" class="back">&larr; Terug naar account</a>
+
+<h1>Order {{ order.order_ref }}</h1>
+
+<dl class="order-meta">
+    <dt>Factuur</dt><dd>{{ order.invoice_ref }}</dd>
+    <dt>Status</dt><dd>{{ order.status }}</dd>
+    <dt>Datum</dt><dd>{{ order.created_at.strftime('%Y-%m-%d %H:%M') }}</dd>
+    <dt>Bezorgadres</dt><dd>{{ order.shipping_address }}</dd>
+    <dt>Totaal</dt><dd>&euro; {{ '%.2f'|format(order.total_cents / 100) }}</dd>
+</dl>
+
+<h2>Artikelen</h2>
+<table class="cart-table">
+    <thead>
+        <tr><th>Product</th><th>Aantal</th><th>Prijs</th></tr>
+    </thead>
+    <tbody>
+        {% for item in order.items %}
+        <tr>
+            <td>{{ item.product.name }}</td>
+            <td>{{ item.quantity }}</td>
+            <td>&euro; {{ '%.2f'|format(item.price_cents / 100) }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Bestelling bevestigd — ikwileenrobotkopen.nl{% endblock %}
+
+{% block content %}
+<section class="confirmation">
+    <h1>Bedankt voor je bestelling.</h1>
+    <p>Je order <strong>{{ order.order_ref }}</strong> is bevestigd.</p>
+
+    <dl class="order-meta">
+        <dt>Order</dt><dd>{{ order.order_ref }}</dd>
+        <dt>Factuur</dt><dd>{{ order.invoice_ref }}</dd>
+        <dt>Status</dt><dd>{{ order.status }}</dd>
+        <dt>Totaal</dt><dd>&euro; {{ '%.2f'|format(order.total_cents / 100) }}</dd>
+        <dt>Bezorgadres</dt><dd>{{ order.shipping_address }}</dd>
+    </dl>
+
+    <p>
+        <a href="{{ url_for('account.order_detail', order_ref=order.order_ref) }}" class="btn">Bekijk je order</a>
+        <a href="{{ url_for('shop.index') }}" class="btn btn-secondary">Terug naar de shop</a>
+    </p>
+</section>
+{% endblock %}

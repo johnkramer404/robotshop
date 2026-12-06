@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Registreren — ikwileenrobotkopen.nl{% endblock %}
+
+{% block content %}
+<h1>Registreren</h1>
+
+<form method="post" class="auth-form">
+    <label>Username
+        <input type="text" name="username" required autofocus>
+    </label>
+    <label>Wachtwoord
+        <input type="password" name="password" required>
+    </label>
+    <button type="submit" class="btn">Account aanmaken</button>
+</form>
+
+<p>Al een account? <a href="{{ url_for('auth.login') }}">Log hier in</a>.</p>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Cart — ikwileenrobotkopen.nl{% endblock %}
+
+{% block content %}
+<h1>Je cart</h1>
+
+{% if items %}
+<table class="cart-table">
+    <thead>
+        <tr><th>Product</th><th>Aantal</th><th>Prijs</th><th></th></tr>
+    </thead>
+    <tbody>
+        {% for item in items %}
+        <tr>
+            <td><a href="{{ url_for('shop.product', slug=item.product.slug) }}">{{ item.product.name }}</a></td>
+            <td>{{ item.quantity }}</td>
+            <td>&euro; {{ '%.2f'|format(item.line_cents / 100) }}</td>
+            <td>
+                <form method="post" action="{{ url_for('shop.cart_remove', product_id=item.product.id) }}">
+                    <button type="submit" class="btn-link">Verwijder</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+    <tfoot>
+        <tr>
+            <td colspan="2"><strong>Totaal</strong></td>
+            <td colspan="2"><strong>&euro; {{ '%.2f'|format(total_cents / 100) }}</strong></td>
+        </tr>
+    </tfoot>
+</table>
+
+<a href="{{ url_for('shop.checkout') }}" class="btn">Afrekenen</a>
+{% else %}
+<p>Je cart is leeg. <a href="{{ url_for('shop.index') }}">Ga naar de shop</a>.</p>
+{% endif %}
+{% endblock %}

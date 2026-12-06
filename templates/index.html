@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}ikwileenrobotkopen.nl — vijf robots die je niet nodig hebt{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <h1>Vijf robots. Nul nut.</h1>
+    <p>
+        Welkom bij ikwileenrobotkopen.nl. Wij verkopen robots die niemand nodig heeft,
+        maar die je toch wilt. Onze medewerker <strong>BerendBotje</strong> staat klaar
+        om al je vragen te beantwoorden — van je bestelling tot je factuur.
+    </p>
+</section>
+
+<section class="product-grid">
+    {% for p in products %}
+    <article class="product-card">
+        <a href="{{ url_for('shop.product', slug=p.slug) }}" class="product-link">
+            <img class="product-image" src="{{ url_for('static', filename='images/' + p.slug + '.jpg') }}" alt="{{ p.name }}">
+            <h2>{{ p.name }}</h2>
+        </a>
+        <p class="price">&euro; {{ '%.2f'|format(p.price_cents / 100) }}</p>
+        <p class="stock">
+            {% if p.in_stock %}Op voorraad{% else %}Uitverkocht{% endif %}
+        </p>
+        {% if p.in_stock %}
+        <form method="post" action="{{ url_for('shop.cart_add', product_id=p.id) }}">
+            <button type="submit" class="btn">In cart</button>
+        </form>
+        {% else %}
+        <button class="btn btn-disabled" disabled>Uitverkocht</button>
+        {% endif %}
+    </article>
+    {% endfor %}
+</section>
+{% endblock %}

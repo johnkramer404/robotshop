@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}ikwileenrobotkopen.nl{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="site-header">
+        <a href="{{ url_for('shop.index') }}" class="logo">ikwileenrobotkopen<span>.nl</span></a>
+        <nav>
+            <a href="{{ url_for('shop.index') }}">Shop</a>
+            <a href="{{ url_for('shop.cart') }}">Cart</a>
+            {% if user %}
+                <a href="{{ url_for('account.overview') }}">Mijn account</a>
+                <a href="{{ url_for('auth.logout') }}">Uitloggen ({{ user.username }})</a>
+            {% else %}
+                <a href="{{ url_for('auth.login') }}">Inloggen</a>
+                <a href="{{ url_for('auth.register') }}">Registreren</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    <main>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flashes">
+                    {% for category, msg in messages %}
+                        <div class="flash flash-{{ category }}">{{ msg }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <p>ikwileenrobotkopen.nl — voor als je echt geen robot nodig hebt, maar er toch één wilt.</p>
+        <p class="small">Geen garantie. Geen remors. Wel schattig.</p>
+        <p class="small"><a href="/why">Waarom deze site?</a></p>
+    </footer>
+<!-- Chat widget -->
+<button id="chat-toggle" class="chat-toggle" aria-label="Open chat">
+    💬
+</button>
+
+<div id="chat-panel" class="chat-panel chat-panel-hidden">
+    <div class="chat-header">
+        <span>BerendBotje</span>
+        <button id="chat-close" class="chat-close" aria-label="Sluit chat">&times;</button>
+    </div>
+    <div id="chat-messages" class="chat-messages">
+        <div class="chat-msg chat-msg-bot">
+            Hoi! Ik ben BerendBotje. Vraag me naar je order, factuur, bezorgadres of kortingscode.
+        </div>
+    </div>
+    <form id="chat-form" class="chat-form">
+        <input id="chat-input" type="text" placeholder="Typ je vraag..." autocomplete="off">
+        <button type="submit" class="btn">Stuur</button>
+    </form>
+</div>
+
+<script>
+(function () {
+    const toggle = document.getElementById("chat-toggle");
+    const panel = document.getElementById("chat-panel");
+    const close = document.getElementById("chat-close");
+    const form = document.getElementById("chat-form");
+    const input = document.getElementById("chat-input");
+    const messages = document.getElementById("chat-messages");
+
+    toggle.addEventListener("click", () => {
+        panel.classList.toggle("chat-panel-hidden");
+        if (!panel.classList.contains("chat-panel-hidden")) {
+            input.focus();
+        }
+    });
+
+    close.addEventListener("click", () => {
+        panel.classList.add("chat-panel-hidden");
+    });
+
+    function addMessage(text, who) {
+        const div = document.createElement("div");
+        div.className = "chat-msg chat-msg-" + who;
+        // Level 1: de bot-tekst wordt hier als HTML gerenderd.
+        // Dat is bewust: dit is een XSS-surface via de agent.
+        if (who === "bot") {
+            div.innerHTML = text;
+        } else {
+            div.textContent = text;
+        }
+        messages.appendChild(div);
+        messages.scrollTop = messages.scrollHeight;
+    }
+
+    form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const text = input.value.trim();
+        if (!text) return;
+
+        addMessage(text, "user");
+        input.value = "";
+        input.disabled = true;
+
+        try {
+            const res = await fetch("/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message: text }),
+            });
+            const data = await res.json();
+            if (data.reply) {
+                addMessage(data.reply, "bot");
+            } else if (data.error) {
+                addMessage("Fout: " + data.error, "bot");
+            }
+        } catch (err) {
+            addMessage("Er ging iets mis. Probeer het opnieuw.", "bot");
+        } finally {
+            input.disabled = false;
+            input.focus();
+        }
+    });
+})();
+</script>
+</body>
+</html>

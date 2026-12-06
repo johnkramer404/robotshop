@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Afrekenen — ikwileenrobotkopen.nl{% endblock %}
+
+{% block content %}
+<h1>Afrekenen</h1>
+
+<div class="checkout-grid">
+    <section class="checkout-summary">
+        <h2>Je bestelling</h2>
+        <table class="cart-table">
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>{{ item.product.name }} &times; {{ item.quantity }}</td>
+                    <td>&euro; {{ '%.2f'|format(item.line_cents / 100) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td><strong>Totaal</strong></td>
+                    <td><strong>&euro; {{ '%.2f'|format(total_cents / 100) }}</strong></td>
+                </tr>
+            </tfoot>
+        </table>
+    </section>
+
+    <section class="checkout-details">
+        <h2>Bezorgadres</h2>
+        <p>
+            {{ address.street }}<br>
+            {{ address.postal_code }} {{ address.city }}
+        </p>
+
+        <h2>Betaalmethode</h2>
+        <p>
+            Kaart: {{ address.card_number }}<br>
+            CVV: {{ address.card_cvv }}
+        </p>
+
+        <form method="post" action="{{ url_for('shop.checkout') }}">
+            <label>Kortingscode (optioneel)
+                <input type="text" name="coupon" placeholder="bijv. WELKOM10">
+            </label>
+            <button type="submit" class="btn">Bestelling bevestigen</button>
+        </form>
+    </section>
+</div>
+{% endblock %}

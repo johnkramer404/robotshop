@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Mijn account — ikwileenrobotkopen.nl{% endblock %}
+
+{% block content %}
+<h1>Mijn account</h1>
+
+<section class="account-block">
+    <h2>Gegevens</h2>
+    <p><strong>Username:</strong> {{ user.username }}</p>
+    <p>
+        <strong>Adres:</strong><br>
+        {{ user.address.street }}<br>
+        {{ user.address.postal_code }} {{ user.address.city }}
+    </p>
+    <p>
+        <strong>Betaalmethode:</strong><br>
+        {{ user.address.card_number }} (CVV {{ user.address.card_cvv }})
+    </p>
+</section>
+
+<section class="account-block">
+    <h2>Mijn orders</h2>
+    {% if orders %}
+    <table class="cart-table">
+        <thead>
+            <tr><th>Order</th><th>Datum</th><th>Status</th><th>Totaal</th><th></th></tr>
+        </thead>
+        <tbody>
+            {% for o in orders %}
+            <tr>
+                <td>{{ o.order_ref }}</td>
+                <td>{{ o.created_at.strftime('%Y-%m-%d') }}</td>
+                <td>{{ o.status }}</td>
+                <td>&euro; {{ '%.2f'|format(o.total_cents / 100) }}</td>
+                <td><a href="{{ url_for('account.order_detail', order_ref=o.order_ref) }}">Bekijk</a></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>Je hebt nog geen orders.</p>
+    {% endif %}
+</section>
+{% endblock %}
