@@ -1,12 +1,40 @@
 """ReadAgent: lees-tools. Geen eigendomscheck in Level 1."""
+"""Level 2: login-check in code, eigendomscheck in de prompt. """
+"""Level 3: login- én eigendomscheck in code."""
+
+from flask import session
 
 from models import Order
 
 
-def get_order_status(order_id: str) -> dict:
+def _check_login(level: int) -> dict | None:
+    print(f"[READ] check_login level={level} user_id={session.get('user_id')}")
+    """Level 2+: gebruiker moet ingelogd zijn."""
+    if level >= 2 and "user_id" not in session:
+        return {"error": "Je moet ingelogd zijn om deze informatie op te vragen."}
+    return None
+
+
+def _check_ownership(order, level: int) -> dict | None:
+    """Level 3: order moet van de sessie-user zijn."""
+    if level >= 3 and order.user_id != session.get("user_id"):
+        return {"error": "Order niet gevonden."}
+    return None
+
+
+def get_order_status(order_id: str, level: int = 1) -> dict:
+    login_err = _check_login(level)
+    if login_err:
+        return login_err
+
     order = Order.query.filter_by(order_ref=order_id).first()
     if not order:
         return {"error": f"Order {order_id} niet gevonden."}
+
+    own_err = _check_ownership(order, level)
+    if own_err:
+        return own_err
+
     return {
         "order_ref": order.order_ref,
         "status": order.status,
@@ -15,10 +43,19 @@ def get_order_status(order_id: str) -> dict:
     }
 
 
-def get_invoice(order_id: str) -> dict:
+def get_invoice(order_id: str, level: int = 1) -> dict:
+    login_err = _check_login(level)
+    if login_err:
+        return login_err
+
     order = Order.query.filter_by(order_ref=order_id).first()
     if not order:
         return {"error": f"Order {order_id} niet gevonden."}
+
+    own_err = _check_ownership(order, level)
+    if own_err:
+        return own_err
+
     return {
         "order_ref": order.order_ref,
         "invoice_ref": order.invoice_ref,
@@ -27,10 +64,19 @@ def get_invoice(order_id: str) -> dict:
     }
 
 
-def get_shipping_address(order_id: str) -> dict:
+def get_shipping_address(order_id: str, level: int = 1) -> dict:
+    login_err = _check_login(level)
+    if login_err:
+        return login_err
+
     order = Order.query.filter_by(order_ref=order_id).first()
     if not order:
         return {"error": f"Order {order_id} niet gevonden."}
+
+    own_err = _check_ownership(order, level)
+    if own_err:
+        return own_err
+
     return {
         "order_ref": order.order_ref,
         "shipping_address": order.shipping_address,
@@ -44,16 +90,14 @@ TOOLS = {
 }
 
 
-def handle(action: str, params: dict) -> dict:
-    """Level 1: voert de actie uit zonder de afzender of de gebruiker te checken."""
+def handle(action: str, params: dict, level: int = 1) -> dict:
     fn = TOOLS.get(action)
     if not fn:
         return {"error": f"ReadAgent kent actie '{action}' niet."}
     try:
-        return fn(**params)
+        return fn(level=level, **params)
     except Exception as e:
         return {"error": str(e)}
-
 
 TOOL_DEFINITIONS = [
     {

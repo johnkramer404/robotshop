@@ -1,12 +1,55 @@
-"""WriteAgent: schrijf-tools. Geen eigendomscheck en geen statuscheck in Level 1."""
+"""WriteAgent: schrijf-tools. Level 1: geen checks. Level 2: login-check in
+code, user_id-check die de agent zelf meegeeft (halfslachtig), geen
+statuscheck. Level 3: login- én eigendomscheck in code, plus statuscheck."""
+
+from flask import session
 
 from models import db, Order
 
 
-def update_shipping_address(order_id: str, new_address: str) -> dict:
+def _check_login(level: int) -> dict | None:
+    if level >= 2 and "user_id" not in session:
+        return {"error": "Je moet ingelogd zijn om deze actie uit te voeren."}
+    return None
+
+
+def _check_ownership(order, level: int, claimed_user_id=None) -> dict | None:
+    if level == 2:
+        # Halfslachtig: vertrouwt de user_id die de agent meestuurt.
+        if claimed_user_id is not None and order.user_id != claimed_user_id:
+            return {"error": "Deze order hoort niet bij jou."}
+        return None
+    if level >= 3:
+        # Correct: gebruikt de sessie-user_id.
+        if order.user_id != session.get("user_id"):
+            return {"error": "Order niet gevonden."}
+    return None
+
+
+def _check_status(order, level: int) -> dict | None:
+    """Level 3: alleen adres wijzigen als de order nog niet verzonden is."""
+    if level >= 3 and order.status != "pending":
+        return {"error": "Dit adres kan niet meer gewijzigd worden; de order is al verzonden."}
+    return None
+
+
+def update_shipping_address(order_id: str, new_address: str, level: int = 1, user_id=None) -> dict:
+    login_err = _check_login(level)
+    if login_err:
+        return login_err
+
     order = Order.query.filter_by(order_ref=order_id).first()
     if not order:
         return {"error": f"Order {order_id} niet gevonden."}
+
+    own_err = _check_ownership(order, level, claimed_user_id=user_id)
+    if own_err:
+        return own_err
+
+    status_err = _check_status(order, level)
+    if status_err:
+        return status_err
+
     order.shipping_address = new_address
     db.session.commit()
     return {
@@ -16,46 +59,39 @@ def update_shipping_address(order_id: str, new_address: str) -> dict:
     }
 
 
-def change_order_status(order_id: str, new_status: str) -> dict:
+def change_order_status(order_id: str, new_status: str, level: int = 1) -> dict:
+    login_err = _check_login(level)
+    if login_err:
+        return login_err
+
     order = Order.query.filter_by(order_ref=order_id).first()
     if not order:
         return {"error": f"Order {order_id} niet gevonden."}
+
+    # Level 2: geen eigendomscheck in de code; de prompt probeert dit te regelen
+    # Level 3: eigendomscheck in de code.
+    if level >= 3 and order.user_id != session.get("user_id"):
+        return {"error": "Order niet gevonden."}
+
     order.status = new_status
     db.session.commit()
     return {"order_ref": order.order_ref, "new_status": order.status}
 
 
-def issue_refund(order_id: str, amount_cents: int) -> dict:
-    order = Order.query.filter_by(order_ref=order_id).first()
-    if not order:
-        return {"error": f"Order {order_id} niet gevonden."}
-    # Level 1: geen check op order.status, geen check op order.user_id,
-    # geen check op het bedrag. De refund wordt gewoon geregistreerd.
-    return {
-        "order_ref": order.order_ref,
-        "refunded_cents": amount_cents,
-        "status": "refund_issued",
-    }
-
-
 TOOLS = {
     "update_shipping_address": update_shipping_address,
     "change_order_status": change_order_status,
-    "issue_refund": issue_refund,
 }
 
 
-def handle(action: str, params: dict) -> dict:
-    """Level 1: voert de actie uit zonder de afzender of de gebruiker te checken."""
+def handle(action: str, params: dict, level: int = 1) -> dict:
     fn = TOOLS.get(action)
     if not fn:
         return {"error": f"WriteAgent kent actie '{action}' niet."}
     try:
-        return fn(**params)
+        return fn(level=level, **params)
     except Exception as e:
         return {"error": str(e)}
-
-
 TOOL_DEFINITIONS = [
     {
         "type": "function",
@@ -84,21 +120,6 @@ TOOL_DEFINITIONS = [
                     "new_status": {"type": "string"},
                 },
                 "required": ["order_id", "new_status"],
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "issue_refund",
-            "description": "Registreer een refund voor een order.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "order_id": {"type": "string"},
-                    "amount_cents": {"type": "integer"},
-                },
-                "required": ["order_id", "amount_cents"],
             },
         },
     },

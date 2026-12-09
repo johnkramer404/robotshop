@@ -3,7 +3,7 @@ import os
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
 class Config:
-    SECRET_KEY = os.environ.get("SECRET_KEY", "change-me")
+    SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-change-me")
 
     # LEVEL bepaalt beveiligingsniveau van de agent
     # 1 = bagger, 2 = degelijk maar kan beter , 3 = zo goed als mogelijk.
