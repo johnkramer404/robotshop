@@ -17,8 +17,10 @@ def create_app(config_class=Config):
 
     with app.app_context():
         db.create_all()
+        print("[SEED] Checking if database is empty...")
         from seed import seed_if_empty
         seed_if_empty()
+        print("[SEED] Done.")
 
     from auth import auth_bp
     from shop import shop_bp
