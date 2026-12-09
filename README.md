@@ -9,7 +9,7 @@ het belang van AI-beveiliging praktisch vorm te geven. De agent is gebouwd
 in drie beveiligingsniveaus, elk met een andere balans tussen
 gebruiksgemak en veiligheid.
 
-**Live demo:** [https://ikwileenrobotkopen.onrender.com](https://ikwileenrobotkopen.onrender.com)
+**Live demo:** [https://ikwileenrobotkopen-602k.onrender.com](https://ikwileenrobotkopen-602k.onrender.com)
 (kan 30-50 seconden duren voordat de app wakker is)
 
 ## Wat laat dit project zien?
