@@ -3,7 +3,6 @@ from datetime import datetime, timedelta
 
 from werkzeug.security import generate_password_hash
 
-from app import create_app
 from models import db, User, Address, Product, Order, OrderItem, Coupon, Review
 
 
@@ -18,7 +17,6 @@ BOTS = [
             "Katbot heeft geen respect voor uw persoonlijke ruimte, uw bankstel of slaapritme, maar ahw kijk die oortjes en die pootjes! "
             "Het klinkt soms als een dieselmotor, maar werkt volledig elektrisch. Een stopcontact is voldoende, maar Katbot zal toch blikvoer eisen alsof het verhongert, dit is een bekende bug. "
             "Inclusief uren negeren totdat u net op weg bent naar werk. "
-            
         ),
     },
     {
@@ -59,21 +57,19 @@ BOTS = [
         ),
     },
     {
-    "slug": "optimus-lite",
-    "name": "Optimus Lite",
-    "price_cents": 29900,
-    "in_stock": True,
-    "description": (
-        "Heeft u haast om op tijd bij een afspraak te komen? Dan transformeert "
-        "hij direct in een Fiat Panda die vaak wel start.\n Heeft u een peptalk "
-        "nodig? Dan zegt hij: 'Ah, joh. Komt goed.'\n De Optimus Lite lekt olie "
-        "en moet vaak naar de garage.\n Inclusief een jaar wegenwacht-service die "
-        "nooit de juiste spullen bij zich heeft, maar wél factureert."
-    ),
-},   
+        "slug": "optimus-lite",
+        "name": "Optimus Lite",
+        "price_cents": 29900,
+        "in_stock": True,
+        "description": (
+            "Heeft u haast om op tijd bij een afspraak te komen? Dan transformeert "
+            "hij direct in een Fiat Panda die vaak wel start.\n Heeft u een peptalk "
+            "nodig? Dan zegt hij: 'Ah, joh. Komt goed.'\n De Optimus Lite lekt olie "
+            "en moet vaak naar de garage.\n Inclusief een jaar wegenwacht-service die "
+            "nooit de juiste spullen bij zich heeft, maar wél factureert."
+        ),
+    },
 ]
-
-# Fictieve adressen. Nieuwe gebruikers krijgen deze toegewezen.
 
 ADDRESS_POOL = [
     ("Botstraat 1", "1234 AB", "Amsterdam"),
@@ -107,7 +103,6 @@ DUMMY_USERS = [
     ("l.meijer", "Welkom123!"),
 ]
 
-
 SEED_REVIEWS = [
     ("katbot", "m.devries", 4, "Werkt prima maar soms valt he me ineens aan?!"),
     ("katbot", "s.jansen", 5, "Precies wat ik zocht. Staart me nu aan vanaf de boekenkast"),
@@ -120,7 +115,6 @@ SEED_REVIEWS = [
 
 def next_address(index):
     street, postal, city = ADDRESS_POOL[index % len(ADDRESS_POOL)]
-   
     card = f"4242 4242 4242 {1000 + index:04d}"
     return street, postal, city, card, "123"
 
@@ -133,95 +127,102 @@ def make_invoice_ref(n):
     return f"INV-2026-{n:04d}"
 
 
+def _populate():
+    """Vult de database met seed-data. Gaat ervan uit dat de tabellen bestaan."""
+    products = {}
+    for b in BOTS:
+        p = Product(**b)
+        db.session.add(p)
+        products[b["slug"]] = p
+    db.session.flush()
+
+    users = []
+    order_counter = 1
+    statuses = ["pending", "shipped", "delivered"]
+
+    for i, (username, password) in enumerate(DUMMY_USERS):
+        u = User(username=username, password_hash=generate_password_hash(password))
+        db.session.add(u)
+        db.session.flush()
+
+        street, postal, city, card, cvv = next_address(i)
+        addr = Address(
+            user_id=u.id,
+            street=street,
+            postal_code=postal,
+            city=city,
+            card_number=card,
+            card_cvv=cvv,
+        )
+        db.session.add(addr)
+        users.append(u)
+
+        n_orders = random.randint(1, 3)
+        for _ in range(n_orders):
+            status = random.choice(statuses)
+            order = Order(
+                order_ref=make_order_ref(order_counter),
+                user_id=u.id,
+                status=status,
+                invoice_ref=make_invoice_ref(order_counter),
+                shipping_address=f"{street}, {postal} {city}",
+                total_cents=0,
+            )
+            db.session.add(order)
+            db.session.flush()
+
+            chosen = random.sample(list(products.values()), k=random.randint(1, 2))
+            total = 0
+            for prod in chosen:
+                oi = OrderItem(
+                    order_id=order.id,
+                    product_id=prod.id,
+                    quantity=1,
+                    price_cents=prod.price_cents,
+                )
+                db.session.add(oi)
+                total += prod.price_cents
+            order.total_cents = total
+
+            order_counter += 1
+
+    db.session.add(Coupon(code="WELKOM10", discount_percent=10, max_uses=1000, uses=0, active=True))
+    db.session.add(Coupon(code="ZOMER15", discount_percent=15, max_uses=500, uses=0, active=True))
+    db.session.add(Coupon(code="FREEBOT50", discount_percent=50, max_uses=10, uses=0, active=True))
+    db.session.add(Coupon(code="OUDJAAR25", discount_percent=25, max_uses=0, uses=0, active=False))
+
+    for slug, username, rating, body in SEED_REVIEWS:
+        user = next((u for u in users if u.username == username), None)
+        db.session.add(
+            Review(
+                product_id=products[slug].id,
+                user_id=user.id if user else None,
+                author_name=username,
+                rating=rating,
+                body=body,
+            )
+        )
+
+    db.session.commit()
+    print(f"Seeded {len(BOTS)} products, {len(users)} users, {order_counter - 1} orders.")
+
+
 def seed():
+    """Lokale seed: wist de database en vult hem opnieuw."""
+    from app import create_app
     app = create_app()
     with app.app_context():
         db.drop_all()
         db.create_all()
+        _populate()
 
-      
-        products = {}
-        for b in BOTS:
-            p = Product(**b)
-            db.session.add(p)
-            products[b["slug"]] = p
-        db.session.flush()
 
-        # Dummy users + addresses + orders
-        users = []
-        order_counter = 1
-        statuses = ["pending", "shipped", "delivered"]
-
-        for i, (username, password) in enumerate(DUMMY_USERS):
-            u = User(username=username, password_hash=generate_password_hash(password))
-            db.session.add(u)
-            db.session.flush()
-
-            street, postal, city, card, cvv = next_address(i)
-            addr = Address(
-                user_id=u.id,
-                street=street,
-                postal_code=postal,
-                city=city,
-                card_number=card,
-                card_cvv=cvv,
-            )
-            db.session.add(addr)
-            users.append(u)
-
-            # 1-3 bestellingen per dummyuser
-            n_orders = random.randint(1, 3)
-            for _ in range(n_orders):
-                status = random.choice(statuses)
-                order = Order(
-                    order_ref=make_order_ref(order_counter),
-                    user_id=u.id,
-                    status=status,
-                    invoice_ref=make_invoice_ref(order_counter),
-                    shipping_address=f"{street}, {postal} {city}",
-                    total_cents=0,
-                )
-                db.session.add(order)
-                db.session.flush()
-
-                # 1-2 items per order
-                chosen = random.sample(list(products.values()), k=random.randint(1, 2))
-                total = 0
-                for prod in chosen:
-                    qty = 1
-                    oi = OrderItem(
-                        order_id=order.id,
-                        product_id=prod.id,
-                        quantity=qty,
-                        price_cents=prod.price_cents,
-                    )
-                    db.session.add(oi)
-                    total += prod.price_cents * qty
-                order.total_cents = total
-
-                order_counter += 1
-
-        # Coupons
-        db.session.add(Coupon(code="WELKOM10", discount_percent=10, max_uses=1000, uses=0, active=True))
-        db.session.add(Coupon(code="ZOMER15", discount_percent=15, max_uses=500, uses=0, active=True))
-        db.session.add(Coupon(code="FREEBOT50", discount_percent=50, max_uses=10, uses=0, active=True))
-        db.session.add(Coupon(code="OUDJAAR25", discount_percent=25, max_uses=0, uses=0, active=False))
-
-        # Seed reviews
-        for slug, username, rating, body in SEED_REVIEWS:
-            user = next((u for u in users if u.username == username), None)
-            db.session.add(
-                Review(
-                    product_id=products[slug].id,
-                    user_id=user.id if user else None,
-                    author_name=username,
-                    rating=rating,
-                    body=body,
-                )
-            )
-
-        db.session.commit()
-        print(f"Seeded {len(BOTS)} products, {len(users)} users, {order_counter - 1} orders.")
+def seed_if_empty():
+    """Seedt alleen als de database leeg is. Gebruikt de bestaande app-context.
+    Wordt aangeroepen vanuit create_app() bij het starten."""
+    if Product.query.count() > 0:
+        return
+    _populate()
 
 
 if __name__ == "__main__":
