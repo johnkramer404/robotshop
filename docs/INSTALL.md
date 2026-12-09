@@ -1,6 +1,6 @@
 # Installatie
 Onderstaande is bedoeld voor als je de app lokaal wil draaien.
-De app is ook bereikbaar via [https://ikwileenrobotkopen.onrender.com]
+De app is ook bereikbaar via [https://ikwileenrobotkopen-602k.onrender.com]
 ## Vereisten
 
 - Python 3.10 of hoger
@@ -8,7 +8,7 @@ De app is ook bereikbaar via [https://ikwileenrobotkopen.onrender.com]
 
 ## Lokaal draaien
 
-git clone https://github.com/[jouw-username]/robotshop.git
+git clone https://github.com/[johnkramer404/robotshop.git
 cd robotshop
 python -m venv venv
 source venv/bin/activate        # Linux/macOS
