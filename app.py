@@ -7,7 +7,7 @@ from config import Config
 from models import db
 from chat import chat_bp
 from debug import debug_bp
-
+from why import why_bp
 
 def create_app(config_class=Config):
     app = Flask(__name__)
@@ -31,6 +31,7 @@ def create_app(config_class=Config):
     app.register_blueprint(account_bp)
     app.register_blueprint(chat_bp)
     app.register_blueprint(debug_bp)
+    app.register_blueprint(why_bp)
 
     @app.route("/set-level", methods=["POST"])
     def set_level():

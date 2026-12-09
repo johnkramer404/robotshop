@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Waarom deze site? — ikwileenrobotkopen.nl{% endblock %}
+
+{% block content %}
+<h1>Waarom deze site?</h1>
+
+<p>
+    Deze site is een demo, geen echte webshop. De robots zijn verzonnen, de
+    bestellingen zijn fictief, en er wordt niets verzonden of betaald.
+</p>
+
+<p>
+    Ik bouw deze demo om te laten zien hoe AI-agenten in webapps beveiligd
+    kunnen worden — en hoe het misgaat als je dat niet doet. De chatbot
+    (BerendBotje) heeft drie beveiligingsniveaus: bewust onveilig,
+    pragmatisch halfslachtig, en best-effort beveiligd. Je kunt ze wisselen
+    via de dropdown in de header.
+</p>
+
+<p>
+    De rode draad: een model kun je overtuigen, een server-side check niet.
+    Model-level bescherming is probabilistisch; de enige structurele
+    beveiliging is een check in de code, op de plek waar de actie wordt
+    uitgevoerd.
+</p>
+
+<p>
+    De volledige analyse per AI-risico, de code, en de installatie-instructies
+    staan op GitHub:
+    <a href="https://github.com/johnkramer404/robotshop">github.com/johnkramer404/robotshop</a>.
+</p>
+
+{% endblock %}
