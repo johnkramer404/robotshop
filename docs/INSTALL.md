@@ -1,6 +1,6 @@
 # Installatie
 Onderstaande is bedoeld voor als je de app lokaal wil draaien.
-De app is ook bereikbaar via [https://ikwileenrobotkopen-602k.onrender.com]
+De app is ook bereikbaar via [https://robotshop-602k.onrender.com]
 ## Vereisten
 
 - Python 3.10 of hoger
