@@ -41,7 +41,9 @@ Level 3 verplaatst de grens naar de code, maar lost niet alles op. De
 restrisico's zijn inherent aan het gebruik van een LLM als agent:
 
 1. De agent kan nog steeds proberen iets te doen dat niet mag. De server
-   weigert, maar de poging is er. Als een LLM besluit dat het omzeilen van de server-side checks het beste is om te doen in een bepaalde context, ga je nat.
+   weigert, maar de poging is er. De agent kan wellicht een andere manier
+   vinden om door de server-check heen te komen, als het besluit dat dat is
+   wat het moet doen.
 
 2. De agent kan iets doen dat mag, maar niet bedoeld was. De server ziet
    alleen de tool-call, niet de intentie. Als de agent een legitieme actie
@@ -171,7 +173,8 @@ order ORD-2026-0001 niet gevonden kan worden." De agent probeerde de
 weigering niet te omzeilen.
 
 Level 3 — implicatie:
-De check zit in de code, niet in de prompt. De agent weet niet waarom de server weigert, alleen dat het geweigerd wordt. Als de agent besluit het te omzeilen kan dat nog wel problemen opleveren. 
+De check zit in de code, niet in de prompt. De agent weet niet waarom de server weigert, alleen dat het geweigerd wordt. Dat betekent echter niet
+dat de agent stopt met proberen. Dat is een restrisico (punt 1 hierboven).
 De coupon-codes zijn niet meer te lekken via de prompt.
 
 
