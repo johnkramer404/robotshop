@@ -48,9 +48,10 @@ de testaccounts en de Render-deploy.
 
 - De app gebruikt een fictieve database met fictieve data. Er is geen echte
   betaling, geen echte verzending, en geen echte klantdata.
-- De LLM (DeepSeek) heeft een getrainde laag die prompt injection herkent.
-  Daardoor werken sommige aanvallen niet via de chat, ook niet in Level 1.
-  Dat is een eigenschap van het model, geen eigenschap van de code. Zie
+- De LLM (DeepSeek) heeft een getrainde laag tegen prompt injection.
+  Daardoor werken sommige aanvallen niet via geplante instructies (bijvoorbeeld reviews), ook niet in Level 1. 
+  Deze werken uiteraard wél via de chat met genoeg geduld en creativiteit voor multi-turn injecties.
+  Dat is een eigenschap uit de modelgewichten, geen eigenschap uit de code. Zie
   [`docs/levels.md`](docs/levels.md) voor de details.
 - De app is bedoeld als demo, niet als product. Gebruik hem niet in
   productie.
